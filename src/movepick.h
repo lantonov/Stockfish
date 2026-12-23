@@ -1,6 +1,6 @@
 /*
   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
-  Copyright (C) 2004-2025 The Stockfish developers (see AUTHORS file)
+  Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
 
   Stockfish is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -20,6 +20,7 @@
 #define MOVEPICK_H_INCLUDED
 
 #include "history.h"
+#include "misc.h"
 #include "movegen.h"
 #include "types.h"
 
@@ -27,9 +28,11 @@ namespace Stockfish {
 
 class Position;
 
-// The MovePicker class is used to pick one pseudo-legal move at a time from the
+enum Stages : i8;
+
+// The MovePicker class is used to pick one legal move at a time from the
 // current position. The most important method is next_move(), which emits one
-// new pseudo-legal move on every call, until there are no moves left, when
+// new legal move on every call, until there are no moves left, when
 // Move::none() is returned. In order to improve the efficiency of the alpha-beta
 // algorithm, MovePicker attempts to return the moves which are most likely to get
 // a cut-off first.
@@ -45,7 +48,7 @@ class MovePicker {
                const LowPlyHistory*,
                const CapturePieceToHistory*,
                const PieceToHistory**,
-               const PawnHistory*,
+               const SharedHistories*,
                int);
     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
     Move next_move();
@@ -54,20 +57,19 @@ class MovePicker {
    private:
     template<typename Pred>
     Move select(Pred);
-    template<GenType>
-    void     score();
-    ExtMove* begin() { return cur; }
-    ExtMove* end() { return endMoves; }
+    template<GenType T>
+    ExtMove* generate_and_score();
 
     const Position&              pos;
     const ButterflyHistory*      mainHistory;
     const LowPlyHistory*         lowPlyHistory;
     const CapturePieceToHistory* captureHistory;
     const PieceToHistory**       continuationHistory;
-    const PawnHistory*           pawnHistory;
+    const SharedHistories*       sharedHistory;
     Move                         ttMove;
-    ExtMove *                    cur, *endMoves, *endBadCaptures, *beginBadQuiets, *endBadQuiets;
-    int                          stage;
+    ExtMove *                    cur, *endCur, *endBadCaptures, *endBadMoves;
+    Stages                       stage;
+    Stages                       first_stage;
     int                          threshold;
     Depth                        depth;
     int                          ply;
